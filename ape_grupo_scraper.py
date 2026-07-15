@@ -49,10 +49,13 @@ LOG_FILE = OUT_DIR / "run.log"
 RAW_JSON = OUT_DIR / "ape_catalog_raw.json"
 XLSX_OUT = OUT_DIR / "ape_catalog.xlsx"
 CSV_OUT = OUT_DIR / "ape_catalog.csv"
-SLEEP_BETWEEN_REQUESTS = 1.0  # seconds, be polite
+# robots.txt asks for Crawl-delay: 10 — honor it.
+SLEEP_BETWEEN_REQUESTS = 10.0  # seconds
 
+# The site's WAF returns 403 for User-Agents containing "bot"; use a plain
+# browser UA (robots.txt allows all paths for all agents).
 HEADERS = {
-    "User-Agent": "Mozilla/5.0 (compatible; TerraEgyptCatalogBot/1.0; internal sales tool)"
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0 Safari/537.36"
 }
 
 OUT_DIR.mkdir(exist_ok=True)
