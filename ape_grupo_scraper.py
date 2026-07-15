@@ -339,10 +339,16 @@ def main():
     for i, coll_url in enumerate(collections, 1):
         slug = slugify(urlparse(coll_url).path.strip("/").split("/")[-1])
         log.info(f"[{i}/{len(collections)}] Collection: {slug} ({coll_url})")
-        time.sleep(SLEEP_BETWEEN_REQUESTS)
-        pdf_url = find_pdf_url(coll_url)
-        time.sleep(SLEEP_BETWEEN_REQUESTS)
-        pdf_path = download_pdf(pdf_url, slug)
+        cached = PDF_DIR / slug / f"{slug}-technical.pdf"
+        if cached.exists() and cached.stat().st_size > 0:
+            # Resume: PDF already on disk, no network requests needed.
+            pdf_url = coll_url.rstrip("/") + "/pdf/"
+            pdf_path = cached
+        else:
+            time.sleep(SLEEP_BETWEEN_REQUESTS)
+            pdf_url = find_pdf_url(coll_url)
+            time.sleep(SLEEP_BETWEEN_REQUESTS)
+            pdf_path = download_pdf(pdf_url, slug)
         if not pdf_path:
             log.warning(f"  No technical PDF for {slug}")
             failed.append(slug)
