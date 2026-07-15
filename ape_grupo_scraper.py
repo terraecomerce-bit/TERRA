@@ -203,26 +203,31 @@ def main():
         return
 
     all_records = []
+    failed_collections = []
     for i, coll_url in enumerate(collections, 1):
         slug = slugify(urlparse(coll_url).path.strip("/").split("/")[-1])
         log.info(f"[{i}/{len(collections)}] Collection: {slug} ({coll_url})")
-        pdf_links = find_pdf_links(coll_url)
-        if not pdf_links:
-            log.warning(f"  No PDFs found for {slug}")
-        for pdf_url in pdf_links:
-            time.sleep(SLEEP_BETWEEN_REQUESTS)
-            pdf_path = download_pdf(pdf_url, slug)
-            if not pdf_path:
-                continue
-            try:
-                record = extract_pdf_data(pdf_path)
-                record["collection"] = slug
-                record["source_url"] = coll_url
-                record["pdf_url"] = pdf_url
-                all_records.append(record)
-                log.info(f"  Extracted: {record.get('product_name') or pdf_path.name}")
-            except Exception as e:
-                log.error(f"  Failed to parse {pdf_path}: {e}")
+        try:
+            pdf_links = find_pdf_links(coll_url)
+            if not pdf_links:
+                log.warning(f"  No PDFs found for {slug}")
+            for pdf_url in pdf_links:
+                time.sleep(SLEEP_BETWEEN_REQUESTS)
+                pdf_path = download_pdf(pdf_url, slug)
+                if not pdf_path:
+                    continue
+                try:
+                    record = extract_pdf_data(pdf_path)
+                    record["collection"] = slug
+                    record["source_url"] = coll_url
+                    record["pdf_url"] = pdf_url
+                    all_records.append(record)
+                    log.info(f"  Extracted: {record.get('product_name') or pdf_path.name}")
+                except Exception as e:
+                    log.error(f"  Failed to parse {pdf_path}: {e}")
+        except Exception as e:
+            failed_collections.append(slug)
+            log.error(f"  COLLECTION FAILED: {slug} ({coll_url}): {e} — continuing with next collection")
 
         # Periodic checkpoint save every 10 collections
         if i % 10 == 0:
@@ -231,6 +236,8 @@ def main():
 
     RAW_JSON.write_text(json.dumps(all_records, indent=2, ensure_ascii=False))
     log.info(f"Saved {len(all_records)} total records to {RAW_JSON}")
+    if failed_collections:
+        log.warning(f"{len(failed_collections)} collections failed: {', '.join(failed_collections)}")
 
     # Build flat Excel table
     if openpyxl:
